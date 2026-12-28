@@ -165,6 +165,14 @@ const select = (component: NavigationDrawerComponent, value: unknown): void =>
   void component.setActive(value === null || value === undefined ? "" : String(value));
 
 /**
+ * Writes the landmark's name, in the factory's order: the label, the headline,
+ * a default. The factory reads `ariaLabel` at creation only, so this takes the
+ * label the host has now.
+ */
+const nameLandmark = (component: NavigationDrawerComponent, host: HTMLElement): void =>
+  component.element.setAttribute("aria-label", host.getAttribute("aria-label") || component.getHeadline() || "Navigation");
+
+/**
  * The standard drawer, or with `modal` the modal one in the top layer; a bare
  * number `width` is pixels, as a number is for the factory.
  */
@@ -183,7 +191,14 @@ export const createDrawerSpec = (name: string) => ({
     value: { type: "string", update: (c, v) => select(c, v) },
     open: { type: "boolean", config: "open", update: (c, v) => void (v ? c.open() : c.close()) },
     modal: { type: "boolean", config: "modal" },
-    headline: { type: "string", config: "headline", update: (c, v) => void c.setHeadline(v === null ? "" : String(v)) },
+    headline: {
+      type: "string",
+      config: "headline",
+      update: (c, v, host) => {
+        c.setHeadline(v === null ? "" : String(v));
+        nameLandmark(c, host);
+      },
+    },
     position: { type: "string", config: "position" },
     width: { type: "string", config: "width" },
     dense: { type: "boolean", config: "dense" },
@@ -194,8 +209,7 @@ export const createDrawerSpec = (name: string) => ({
     "aria-label": {
       type: "string",
       config: "ariaLabel",
-      // The factory reads ariaLabel at creation only: write the landmark's name.
-      update: (c, v) => c.element.setAttribute("aria-label", v === null ? c.getHeadline() || "Navigation" : String(v)),
+      update: (c, _v, host) => nameLandmark(c, host),
     },
   },
   properties: {
